@@ -9,12 +9,17 @@ import { getCollection } from '@/lib/shopify/collections';
 
 export const dynamic = 'force-dynamic';
 
+/** Short intros for collections that have no description in Shopify yet. */
+const FALLBACK_DESCRIPTIONS: Record<string, string> = {
+  'campus-commute': 'Stay ready between classes, late labs and the ride home with compact everyday safety tools.',
+};
+
 type Props = { params: Promise<{ handle: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const collection = await getCollection((await params).handle);
   if (!collection) return {};
-  return { title: collection.title, description: collection.description || `${collection.title} from Whaleora.`, alternates: { canonical: `/collections/${(await params).handle}` } };
+  return { title: collection.title, description: collection.description || FALLBACK_DESCRIPTIONS[(await params).handle] || `${collection.title} from Whaleora.`, alternates: { canonical: `/collections/${(await params).handle}` } };
 }
 
 /** A Shopify collection, shown with the site's own product cards in the store's order. */
@@ -32,7 +37,7 @@ export default async function CollectionPage({ params }: Props) {
       <div className="collection-hero-copy">
         <p className="eyebrow dark"><Link href="/products">Shop</Link> · {items.length} {items.length === 1 ? 'object' : 'objects'}</p>
         <h1>{collection.title}</h1>
-        {collection.description && <p>{collection.description}</p>}
+        {(collection.description || FALLBACK_DESCRIPTIONS[handle]) && <p>{collection.description || FALLBACK_DESCRIPTIONS[handle]}</p>}
       </div>
     </div></section>
 
