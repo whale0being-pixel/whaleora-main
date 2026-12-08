@@ -1,8 +1,9 @@
 'use server';
 
 import { cookies } from 'next/headers';
-import { handleToProductId } from '@/lib/shopify/catalog';
-import { addLine, createCart, fetchCart, removeLine, updateLine } from '@/lib/shopify/cart';
+import { handleToProductId, kitParts } from '@/lib/shopify/catalog';
+import { addLine, addLines, createCart, fetchCart, removeLine, updateLine, updateLines } from '@/lib/shopify/cart';
+import { swapSinglesForKits } from '@/lib/shopify/kit-pricing';
 import { currentCustomerEmail } from '@/lib/shopify/customer';
 import { isShopifyConfigured } from '@/lib/shopify/client';
 import type { CartState, ShopifyCart } from '@/lib/shopify/types';
@@ -63,6 +64,9 @@ async function toCartState(cart: ShopifyCart): Promise<CartState> {
   };
 }
 
+/** Swaps singles that make up a kit for the kit; see lib/shopify/kit-pricing. */
+const swapInKits = (cart: ShopifyCart) => swapSinglesForKits(cart, { parts: kitParts, addLines, updateLines });
+
 /**
  * Every action funnels through here so a Shopify outage degrades to the local
  * bag instead of throwing inside a client event handler.
@@ -86,7 +90,8 @@ export async function getCartAction(): Promise<CartState> {
       await clearCartId();
       return emptyConnected;
     }
-    return toCartState(cart);
+    // Also catches a bag filled before kits were swapped in.
+    return toCartState(await swapInKits(cart));
   });
 }
 
@@ -101,7 +106,7 @@ export async function addToCartAction(variantId: string, quantity = 1): Promise<
       const cart = await addLine(cartId, variantId, quantity);
       if (cart) {
         await writeCartId(cart.id);
-        return toCartState(cart);
+        return toCartState(await swapInKits(cart));
       }
     }
     const cart = await createCart(variantId, quantity, await currentCustomerEmail());
@@ -115,7 +120,7 @@ export async function updateCartLineAction(lineId: string, quantity: number): Pr
     const cartId = await readCartId();
     if (!cartId) return emptyConnected;
     const cart = quantity < 1 ? await removeLine(cartId, lineId) : await updateLine(cartId, lineId, quantity);
-    return toCartState(cart);
+    return toCartState(await swapInKits(cart));
   });
 }
 

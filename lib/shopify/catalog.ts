@@ -4,6 +4,7 @@ import type { ProductEditorial } from '@/lib/content/types';
 import { isShopifyConfigured, safely, shopifyFetch, SHOPIFY_PRODUCTS_TAG } from './client';
 import { PRODUCTS_QUERY } from './queries';
 import { inBundleOrder, isBundle, singlesOnly } from './bundles';
+import { KIT_PARTS, type KitPart } from './kit-pricing';
 import type { ShopifyMedia, ShopifyProduct, ShopifyVariant } from './types';
 
 export type CatalogVariant = {
@@ -268,6 +269,20 @@ export async function getSingles(): Promise<CatalogProduct[]> {
 /** Just the bundles, in the store's order. */
 export async function getBundles(): Promise<CatalogProduct[]> {
   return (await getCatalog()).filter((product) => product.category === 'Bundles');
+}
+
+/**
+ * The kits and the singles inside them, as the bag needs them to swap one for
+ * the other. Anything with more than one variant is left out: there would be no
+ * way to know which the shopper wants.
+ */
+export async function kitParts(): Promise<KitPart[]> {
+  return (await fetchShopifyProducts())
+    .filter((item) => KIT_PARTS.has(item.handle) && item.variants.nodes.length === 1)
+    .map((item) => {
+      const [variant] = item.variants.nodes;
+      return { handle: item.handle, variantId: variant.id, price: toNumber(variant.price.amount), availableForSale: item.availableForSale && variant.availableForSale };
+    });
 }
 
 /** What Shopify currently holds for each editable product, for the studio to

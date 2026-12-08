@@ -37,9 +37,13 @@ export async function createCart(variantId: string, quantity: number, email?: st
  * is never mistaken for a cart worth replacing.
  */
 export async function addLine(cartId: string, variantId: string, quantity: number): Promise<ShopifyCart | null> {
+  return addLines(cartId, [{ merchandiseId: variantId, quantity }]);
+}
+
+export async function addLines(cartId: string, lines: { merchandiseId: string; quantity: number }[]): Promise<ShopifyCart | null> {
   const data = await shopifyFetch<{ cartLinesAdd: CartMutationResult }>({
     query: CART_LINES_ADD_MUTATION,
-    variables: { cartId, lines: [{ merchandiseId: variantId, quantity }] },
+    variables: { cartId, lines },
   });
   if (data.cartLinesAdd.userErrors.some((error) => error.field?.includes('cartId'))) return null;
   assertNoUserErrors(data.cartLinesAdd.userErrors, 'cartLinesAdd');
@@ -48,9 +52,14 @@ export async function addLine(cartId: string, variantId: string, quantity: numbe
 }
 
 export async function updateLine(cartId: string, lineId: string, quantity: number): Promise<ShopifyCart> {
+  return updateLines(cartId, [{ id: lineId, quantity }]);
+}
+
+/** Several changes in one call: a quantity of 0 removes a line, a merchandiseId turns it into another product. */
+export async function updateLines(cartId: string, lines: { id: string; quantity: number; merchandiseId?: string }[]): Promise<ShopifyCart> {
   const data = await shopifyFetch<{ cartLinesUpdate: CartMutationResult }>({
     query: CART_LINES_UPDATE_MUTATION,
-    variables: { cartId, lines: [{ id: lineId, quantity }] },
+    variables: { cartId, lines },
   });
   assertNoUserErrors(data.cartLinesUpdate.userErrors, 'cartLinesUpdate');
   if (!data.cartLinesUpdate.cart) throw new Error('cartLinesUpdate returned no cart');
