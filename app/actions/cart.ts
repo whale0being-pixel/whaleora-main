@@ -3,7 +3,7 @@
 import { cookies } from 'next/headers';
 import { handleToProductId, kitParts } from '@/lib/shopify/catalog';
 import { addLine, addLines, createCart, fetchCart, removeLine, updateLine, updateLines } from '@/lib/shopify/cart';
-import { swapSinglesForKits } from '@/lib/shopify/kit-pricing';
+import { originalUnitPrice, swapSinglesForKits } from '@/lib/shopify/kit-pricing';
 import { currentCustomerEmail } from '@/lib/shopify/customer';
 import { isShopifyConfigured } from '@/lib/shopify/client';
 import type { CartState, ShopifyCart } from '@/lib/shopify/types';
@@ -42,7 +42,8 @@ async function clearCartId() {
 }
 
 async function toCartState(cart: ShopifyCart): Promise<CartState> {
-  const handles = await handleToProductId();
+  const [handles, parts] = await Promise.all([handleToProductId(), kitParts()]);
+  const singlePrices = Object.fromEntries(parts.map((part) => [part.handle, part.price]));
   return {
     connected: true,
     id: cart.id,
@@ -50,17 +51,22 @@ async function toCartState(cart: ShopifyCart): Promise<CartState> {
     currencyCode: cart.cost.subtotalAmount.currencyCode,
     subtotal: Number.parseFloat(cart.cost.subtotalAmount.amount),
     totalQuantity: cart.totalQuantity,
-    lines: cart.lines.nodes.map((line) => ({
-      id: line.id,
-      productId: handles.get(line.merchandise.product.handle) ?? line.merchandise.product.handle,
-      variantId: line.merchandise.id,
-      handle: line.merchandise.product.handle,
-      title: line.merchandise.product.title,
-      image: line.merchandise.image?.url ?? null,
-      quantity: line.quantity,
-      unitPrice: Number.parseFloat(line.cost.amountPerQuantity.amount),
-      currencyCode: line.cost.amountPerQuantity.currencyCode,
-    })),
+    lines: cart.lines.nodes.map((line) => {
+      const unitPrice = Number.parseFloat(line.cost.amountPerQuantity.amount);
+      const compareAt = line.merchandise.compareAtPrice ? Number.parseFloat(line.merchandise.compareAtPrice.amount) : null;
+      return {
+        id: line.id,
+        productId: handles.get(line.merchandise.product.handle) ?? line.merchandise.product.handle,
+        variantId: line.merchandise.id,
+        handle: line.merchandise.product.handle,
+        title: line.merchandise.product.title,
+        image: line.merchandise.image?.url ?? null,
+        quantity: line.quantity,
+        unitPrice,
+        compareAtPrice: originalUnitPrice(line.merchandise.product.handle, unitPrice, compareAt, singlePrices),
+        currencyCode: line.cost.amountPerQuantity.currencyCode,
+      };
+    }),
   };
 }
 

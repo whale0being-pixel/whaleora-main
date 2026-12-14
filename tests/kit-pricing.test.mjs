@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { KIT_CONTENTS, planKits, swapSinglesForKits } from '../lib/shopify/kit-pricing.ts';
+import { KIT_CONTENTS, originalUnitPrice, planKits, swapSinglesForKits } from '../lib/shopify/kit-pricing.ts';
 
 const prices = { 'sos-alarm': 1699, pepperspray: 499, whistle: 299, windowbreaker: 599 };
 const kit = (handle, price) => ({ handle, price, contents: KIT_CONTENTS[handle] });
@@ -55,6 +55,23 @@ test('a kit that costs no less than its singles is never chosen', () => {
 
 test('a single with no known price cannot be counted toward a kit', () => {
   assert.deepEqual(Object.fromEntries(planKits({ 'sos-alarm': 1, pepperspray: 1 }, { 'sos-alarm': 1699 }, kits)), {});
+});
+
+test('a kit in the bag is struck through at its singles bought apart', () => {
+  assert.equal(originalUnitPrice('everyday-duo', 2099, null, prices), 2198);
+  assert.equal(originalUnitPrice('complete-safety-set-whaleora-4-product-bundle', 2899, null, prices), 3096);
+});
+
+test("Shopify's compare-at price wins, so the bag matches the product page", () => {
+  assert.equal(originalUnitPrice('everyday-duo', 2099, 2499, prices), 2499);
+  assert.equal(originalUnitPrice('sos-alarm', 1699, 1999, prices), 1999);
+});
+
+test('nothing is struck through without a real discount', () => {
+  assert.equal(originalUnitPrice('sos-alarm', 1699, null, prices), null);
+  assert.equal(originalUnitPrice('sos-alarm', 1699, 1699, prices), null);
+  assert.equal(originalUnitPrice('everyday-duo', 2198, null, prices), null);
+  assert.equal(originalUnitPrice('everyday-duo', 2099, null, { 'sos-alarm': 1699 }), null);
 });
 
 // --- the swap, against a fake in-memory Shopify cart ---

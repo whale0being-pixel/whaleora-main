@@ -342,6 +342,9 @@ body:has(.pdp-sticky-purchase) .footer-bottom { padding-bottom: calc(22px + 74px
 .cart-line small { font-size: 10px; text-transform: uppercase; letter-spacing: .1em; color: var(--terracotta); }
 .cart-line a { margin: 6px 0; font-family: var(--font-display), serif; font-size: 22px; }
 .cart-line strong { font-size: 12px; }
+/* Price before the discount, struck through after what's charged, as on the product page. */
+.cart-line-price { display: flex; align-items: baseline; gap: 8px; }
+.cart-line-price s { font-size: 11px; color: rgba(16,40,68,.45); }
 .quantity { margin-top: auto; display: flex; align-items: center; border: 1px solid var(--line); }
 .quantity button, .quantity span { width: 32px; height: 30px; display: grid; place-items: center; border: 0; background: none; font-size: 11px; }
 .quantity button { cursor: pointer; }
@@ -360,6 +363,8 @@ body:has(.pdp-sticky-purchase) .footer-bottom { padding-bottom: calc(22px + 74px
 .cart-total > div { display: flex; justify-content: space-between; }
 .cart-total > div span { font-family: var(--font-display), serif; font-size: 28px; }
 .cart-total > div strong { font-size: 17px; }
+.cart-total > div strong s { margin-right: 10px; font-size: 13px; font-weight: 400; color: rgba(16,40,68,.45); }
+.cart-total .cart-saving { margin: 4px 0 0; text-align: right; color: var(--terracotta-deep); font-weight: 600; letter-spacing: var(--label-track); text-transform: uppercase; }
 .cart-total p { font-size: var(--label-size); color: rgba(16,40,68,.55); }
 .cart-total .button { width: 100%; margin-top: 12px; }
 

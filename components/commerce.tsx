@@ -78,8 +78,12 @@ const localLine = (product: CartProduct, quantity: number): CartStateLine => ({
   image: product.images[0] ?? null,
   quantity,
   unitPrice: product.price,
+  compareAtPrice: product.shopify?.compareAtPrice ?? null,
   currencyCode: product.currencyCode ?? 'INR',
 });
+
+/** The struck-through price for a line, when it really is above what's charged. */
+const lineWasPrice = (line: CartStateLine) => (line.compareAtPrice != null && line.compareAtPrice > line.unitPrice ? line.compareAtPrice : null);
 
 const recalculate = (lines: CartStateLine[]): CartState => withLines(emptyCart, lines);
 
@@ -470,6 +474,9 @@ function CartDrawer() {
   const shippingGap = Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal);
   const [catalog, setCatalog] = useState<CartProduct[] | null>(null);
   const upsells = pickUpsells(catalog ?? [], lines, cart.connected, shippingGap);
+  // What the bag would cost at full price, struck through above the subtotal.
+  const fullPrice = lines.reduce((sum, line) => sum + (lineWasPrice(line) ?? line.unitPrice) * line.quantity, 0);
+  const saved = Math.round((fullPrice - subtotal) * 100) / 100;
 
   // Only fetched once someone is looking at a bag with something in it. The bag
   // works without suggestions, so a failure here just leaves them out.
@@ -569,7 +576,7 @@ function CartDrawer() {
               const lineSlug = record?.slug ?? line.handle;
               return <div className="cart-line" key={line.id ?? line.variantId ?? line.productId}>
                 <ProductImage src={line.image || record?.images[0] || PRODUCT_IMAGE_FALLBACK} width={130} height={130} alt="" />
-                <div><small>{record?.category ?? 'Whaleora'}</small>{lineSlug ? <Link href={`/products/${lineSlug}`} onClick={() => setOpen(false)}>{line.title}</Link> : line.title}<strong>{formatPrice(line.unitPrice, line.currencyCode)}</strong><div className="quantity"><button onClick={() => update(line, line.quantity - 1)} aria-label="Decrease quantity">−</button><span>{line.quantity}</span><button onClick={() => update(line, line.quantity + 1)} aria-label="Increase quantity">+</button></div><button className="remove" onClick={() => remove(line)}>Remove</button></div>
+                <div><small>{record?.category ?? 'Whaleora'}</small>{lineSlug ? <Link href={`/products/${lineSlug}`} onClick={() => setOpen(false)}>{line.title}</Link> : line.title}<span className="cart-line-price"><strong>{formatPrice(line.unitPrice, line.currencyCode)}</strong>{lineWasPrice(line) !== null && <s><span className="sr-only">, was </span>{formatPrice(lineWasPrice(line)!, line.currencyCode)}</s>}</span><div className="quantity"><button onClick={() => update(line, line.quantity - 1)} aria-label="Decrease quantity">−</button><span>{line.quantity}</span><button onClick={() => update(line, line.quantity + 1)} aria-label="Increase quantity">+</button></div><button className="remove" onClick={() => remove(line)}>Remove</button></div>
               </div>;
             })}
               {upsells.length > 0 && <section className="cart-upsell" aria-labelledby="cart-upsell-title">
@@ -581,7 +588,7 @@ function CartDrawer() {
                 </div>)}
               </section>}
             </div>
-            <div className="cart-total"><div><span>Subtotal</span><strong>{formatPrice(subtotal, currencyCode)}</strong></div><p>Taxes included. Shipping calculated at checkout.</p>
+            <div className="cart-total"><div><span>Subtotal</span><strong>{saved > 0 && <s><span className="sr-only">Was </span>{formatPrice(fullPrice, currencyCode)}</s>}{saved > 0 && <span className="sr-only">, now </span>}{formatPrice(subtotal, currencyCode)}</strong></div>{saved > 0 && <p className="cart-saving">You save {formatPrice(saved, currencyCode)}</p>}<p>Taxes included. Shipping calculated at checkout.</p>
               <button className="button button-primary" onClick={checkout} disabled={pending}>{pending ? 'Updating…' : 'Checkout securely'} <span aria-hidden="true"><ArrowRight size={16} strokeWidth={2} /></span></button>{checkoutNote && !cart.checkoutUrl && <p className="drawer-note" role="status">Checkout isn’t connected on this build yet. To order now, message us on <a href={whatsappHref("Hi Whaleora! I'd like to place an order.")}>WhatsApp</a> or email hello@whaleora.com.</p>}</div>
           </>
         )}

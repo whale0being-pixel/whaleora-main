@@ -66,6 +66,20 @@ export function planKits(singles: Counts, singlePrices: Counts, kits: KitOffer[]
   return plan;
 }
 
+/**
+ * The price to strike through beside a bag line, or null when there is none.
+ * Shopify's compare-at price comes first, so the bag agrees with the product
+ * page; a kit without one is set against its singles bought apart, which is
+ * the saving the swap above gave the shopper.
+ */
+export function originalUnitPrice(handle: string, unitPrice: number, compareAtPrice: number | null, singlePrices: Record<string, number>): number | null {
+  if (compareAtPrice !== null && compareAtPrice > unitPrice) return compareAtPrice;
+  const contents = KIT_CONTENTS[handle];
+  if (!contents?.every((single) => Number.isFinite(singlePrices[single]))) return null;
+  const apart = contents.reduce((sum, single) => sum + singlePrices[single], 0);
+  return apart > unitPrice ? apart : null;
+}
+
 /** What can go in the bag: a product's only variant, its price, and whether it can be bought now. */
 export type KitPart = { handle: string; variantId: string; price: number; availableForSale: boolean };
 

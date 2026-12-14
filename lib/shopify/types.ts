@@ -49,6 +49,7 @@ export type ShopifyCartLine = {
     title: string;
     availableForSale: boolean;
     price: ShopifyMoney;
+    compareAtPrice: ShopifyMoney | null;
     image: ShopifyImage | null;
     product: { id: string; handle: string; title: string };
   };
@@ -97,5 +98,11 @@ export type CartStateLine = {
   image: string | null;
   quantity: number;
   unitPrice: number;
+  /**
+   * What one would cost without the discount, struck through beside
+   * unitPrice: Shopify's compare-at price, or for a kit its singles bought
+   * apart. Null or absent (a bag saved before this existed) when there is none.
+   */
+  compareAtPrice?: number | null;
   currencyCode: string;
 };

@@ -77,6 +77,7 @@ const CART_FRAGMENT = /* GraphQL */ `
             title
             availableForSale
             price { amount currencyCode }
+            compareAtPrice { amount currencyCode }
             image { ...ImageFields }
             product { id handle title }
           }
