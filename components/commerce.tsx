@@ -681,7 +681,7 @@ export function Footer() {
       <section className="footer-main"><div className="footer-brand"><Image src="/brand/whaleora-logo.svg" width={220} height={60} alt="Whaleora" /><p>Your Safety.<br />Our Priority.</p><address><strong>Whale Being</strong>Sambhaji Nagar, Thane<br />Maharashtra, India</address></div><div className="footer-links">{groups.map((group) => <div key={group.title}><h3>{group.title}</h3>{group.links.map(([label, href]) => policyKey(href)
         ? <button type="button" key={label} onClick={() => setPolicy(policyKey(href))}>{label}</button>
         : <Link href={href} key={label}>{label}</Link>)}</div>)}</div></section>
-      <div className="footer-bottom"><span>© 2026 Whaleora</span><div><a href="mailto:hello@whaleora.com">hello@whaleora.com</a><span className="footer-socials">{socials.map((social) => <a key={social.label} className="footer-social" href={social.href} aria-label={social.label} title={social.label} target="_blank" rel="noreferrer noopener">{social.icon}</a>)}</span></div></div>
+      <div className="footer-bottom"><span className="footer-legal"><span>© 2026 Whaleora</span><a className="footer-credit" href="https://techtics.in" target="_blank" rel="noopener">Developed by <Image src="/brand/techtics-wordmark-white.png" width={557} height={97} alt="Techtics" /></a></span><div><a href="mailto:hello@whaleora.com">hello@whaleora.com</a><span className="footer-socials">{socials.map((social) => <a key={social.label} className="footer-social" href={social.href} aria-label={social.label} title={social.label} target="_blank" rel="noreferrer noopener">{social.icon}</a>)}</span></div></div>
       {policy && <PolicyDialog policy={policy} close={() => setPolicy(null)} />}
     </footer>
   );
